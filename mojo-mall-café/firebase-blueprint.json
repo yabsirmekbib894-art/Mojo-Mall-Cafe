@@ -1,0 +1,320 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Menu Category",
+      "description": "A filterable food or drink category displayed on the Mojo Mall Café digital menu.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the category."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe lowercase identifier."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Short subtitle for the category."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index (0 to 1000)."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether customers can see and filter by this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["name", "slug", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "Menu Item",
+      "description": "An individual food or beverage item on the Mojo Mall Café menu.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Dish or beverage name."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "description": "Appetizing short description shown to customers."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price in Ethiopian Birr (ETB)."
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Reference ID of the parent category document."
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Denormalized display name of the category."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1200,
+          "description": "Firebase Storage download URL, local generated asset path, or empty string."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether the item can currently be ordered."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the item appears in the Featured showcase."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Controls public visibility on the customer menu."
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional short label such as Popular, Signature, or Special Offer."
+        },
+        "prepTime": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional preparation estimate such as 10–15 min."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "UID of the admin who last modified this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "price",
+        "categoryId",
+        "categoryName",
+        "available",
+        "featured",
+        "published",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrandingSettings": {
+      "title": "Café Branding Settings",
+      "description": "Public café identity, welcome message, logo, contact info, and QR menu URL.",
+      "type": "object",
+      "properties": {
+        "cafeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "welcomeHeading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "openingHours": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "wifiNote": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "instagramHandle": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "menuBaseUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cafeName",
+        "welcomeHeading",
+        "subtitle",
+        "currency",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Trusted administrator authorized to manage menu items, categories, and branding.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log Entry",
+      "description": "Immutable admin audit entry recording recent menu and branding changes.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "entityType": {
+          "type": "string",
+          "enum": ["item", "category", "branding", "system"]
+        },
+        "entityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "action",
+        "entityType",
+        "entityName",
+        "summary",
+        "actorUid",
+        "actorName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable active menu categories; admin-only writes."
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Publicly readable published menu items; admin-only writes."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BrandingSettings" },
+      "description": "Public café branding configuration stored under document ID 'branding'."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records. Strictly restricted to existing verified admins."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Admin-only immutable audit log of recent menu and branding updates."
+    }
+  }
+}

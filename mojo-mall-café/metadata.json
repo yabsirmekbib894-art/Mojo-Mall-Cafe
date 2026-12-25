@@ -1,0 +1,6 @@
+{
+  "name": "Mojo Mall Café",
+  "description": "Premium digital café menu and admin dashboard for Mojo Mall Café with real-time Firestore menu management, Ethiopian Birr (ETB) pricing, image uploads, and printable table QR codes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-espresso-950: #0F0B09;
+  --color-espresso-900: #16110D;
+  --color-espresso-850: #1D1611;
+  --color-espresso-800: #261C15;
+  --color-espresso-700: #382A20;
+
+  --color-cream-50: #FAF6F0;
+  --color-cream-100: #F5EFE6;
+  --color-cream-200: #E5DAC9;
+  --color-cream-300: #C8BAA6;
+  --color-cream-400: #A89882;
+  --color-cream-500: #877865;
+
+  --color-gold-300: #E3C48A;
+  --color-gold-400: #D6AF66;
+  --color-gold-500: #C99B4E;
+  --color-gold-600: #A87D36;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0F0B09;
+    color: #F5EFE6;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    min-height: 100vh;
+    background-color: #0F0B09;
+    color: #F5EFE6;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

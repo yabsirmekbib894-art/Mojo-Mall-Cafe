@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Helpers
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email == 'yabsirmekbib894@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints (synced with firebase-blueprint.json)
+    // ---------------------------------------------------------
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9-]+$')
+        && isValidOptionalString(data, 'description', 200)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'name', 'description', 'price', 'categoryId', 'categoryName',
+          'available', 'featured', 'published', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'description', 'price', 'categoryId', 'categoryName',
+          'imageUrl', 'available', 'featured', 'published', 'badge', 'prepTime',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 320
+        && data.price is number && data.price > 0 && data.price <= 1000000
+        && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60
+        && isValidOptionalString(data, 'imageUrl', 1200)
+        && data.available is bool
+        && data.featured is bool
+        && data.published is bool
+        && isValidOptionalString(data, 'badge', 40)
+        && isValidOptionalString(data, 'prepTime', 30)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBranding(data) {
+      return data.keys().hasAll(['cafeName', 'welcomeHeading', 'subtitle', 'currency', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'cafeName', 'welcomeHeading', 'subtitle', 'currency', 'logoUrl', 'heroImageUrl',
+          'address', 'phone', 'openingHours', 'wifiNote', 'instagramHandle', 'menuBaseUrl',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.cafeName is string && data.cafeName.size() >= 1 && data.cafeName.size() <= 80
+        && data.welcomeHeading is string && data.welcomeHeading.size() >= 1 && data.welcomeHeading.size() <= 120
+        && data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 200
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && isValidOptionalString(data, 'logoUrl', 1200)
+        && isValidOptionalString(data, 'heroImageUrl', 1200)
+        && isValidOptionalString(data, 'address', 200)
+        && isValidOptionalString(data, 'phone', 40)
+        && isValidOptionalString(data, 'openingHours', 120)
+        && isValidOptionalString(data, 'wifiNote', 100)
+        && isValidOptionalString(data, 'instagramHandle', 60)
+        && isValidOptionalString(data, 'menuBaseUrl', 500)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data, docUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && isValidId(data.uid) && data.uid == docUid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['owner', 'manager']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityName', 'summary', 'actorUid', 'actorName', 'createdAt'])
+        && data.keys().hasOnly(['action', 'entityType', 'entityName', 'summary', 'actorUid', 'actorName', 'createdAt'])
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 60
+        && data.entityType in ['item', 'category', 'branding', 'system']
+        && data.entityName is string && data.entityName.size() >= 1 && data.entityName.size() <= 120
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Public Connectivity Check (read-only sentinel)
+    // ---------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Categories: Public reads active only; admin full CRUD
+    // ---------------------------------------------------------
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'isActive', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isSignedIn()
+        && isValidId(categoryId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Menu Items: Public reads published only; admin full CRUD
+    // ---------------------------------------------------------
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(itemId)
+        && isValidMenuItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+          || existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId)))
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(itemId)
+        && isValidMenuItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedBy', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['featured', 'updatedBy', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['published', 'updatedBy', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'price', 'categoryId', 'categoryName',
+            'imageUrl', 'available', 'featured', 'published', 'badge', 'prepTime',
+            'updatedBy', 'updatedAt'
+          ])
+        )
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        && isAdmin();
+      allow delete: if isSignedIn()
+        && isValidId(itemId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Branding Settings: Public get for 'branding'; admin write
+    // ---------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'branding';
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'branding'
+        && isValidBranding(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'branding'
+        && isValidBranding(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cafeName', 'welcomeHeading', 'subtitle', 'currency', 'logoUrl', 'heroImageUrl',
+          'address', 'phone', 'openingHours', 'wifiNote', 'instagramHandle', 'menuBaseUrl',
+          'updatedBy', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Admins (PII isolated): strictly admin-only read/write
+    // ---------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().createdAt == request.time
+        && isBootstrappedAdmin();
+      allow update: if isSignedIn()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().createdAt == existing().createdAt
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role'])
+        && isBootstrappedAdmin();
+      allow delete: if isSignedIn()
+        && isValidId(adminUid)
+        && adminUid != request.auth.uid
+        && isBootstrappedAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Activity Logs: Immutable admin-only audit stream
+    // ---------------------------------------------------------
+    match /activityLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}
